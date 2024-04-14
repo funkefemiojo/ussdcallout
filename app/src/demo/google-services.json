@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1054619125573",
+    "project_id": "ussd-callout",
+    "storage_bucket": "ussd-callout.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1054619125573:android:c9756d449ca0618ac8602c",
+        "android_client_info": {
+          "package_name": "callout.commcare.org.sendussd"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1054619125573-njsel7cn5q6d2cn08t3bq3c84kff8hge.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBIUehcBrZEveeHG3F8Qb14LCAmJZGf10A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1054619125573-njsel7cn5q6d2cn08t3bq3c84kff8hge.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
