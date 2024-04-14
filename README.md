@@ -196,7 +196,6 @@ activity.startService(svc);
 activity.stopService(svc);
 ```
 
-<p align="center"> <img src="/snapshot/device_splash.gif" alt="Jitpack">  </p>
 
 ### EXTRA: Use Voip line
 
