@@ -179,7 +179,7 @@ public class USSDService extends AccessibilityService {
      * @return boolean USSD Widget has problem message
      */
     protected boolean problemView(AccessibilityEvent event) {
-        Log.d("==> problemView","🐞🐞🐞 "+event.getText().get(0).toString()+" 🐞🐞🐞");
+        //Log.d("==> problemView","🐞🐞🐞 "+event.getText().get(0).toString()+" 🐞🐞🐞");
         cancel();
         return isUSSDWidget(event)
                 && USSDController.instance.map.get(USSDController.KEY_ERROR)
@@ -193,7 +193,7 @@ public class USSDService extends AccessibilityService {
      * @param index button's index
      */
     protected static void clickOnButton(AccessibilityEvent event, int index) {
-        Log.d("==> clickOnButton","🐞🐞🐞  event:"+event.getText().get(0).toString()+ "  index: "+ index + " 🐞🐞🐞");
+        //Log.d("==> clickOnButton","🐞🐞🐞  event:"+event.getText().get(0).toString()+ "  index: "+ index + " 🐞🐞🐞");
         int count = -1;
         for (AccessibilityNodeInfo leaf : getLeaves(event)) {
             if (leaf.getClassName().toString().toLowerCase().contains("button")) {
@@ -216,14 +216,16 @@ public class USSDService extends AccessibilityService {
     }
 
     private static void getLeaves(List<AccessibilityNodeInfo> leaves, AccessibilityNodeInfo node) {
-        if (node.getChildCount() == 0) {
+        if (node!= null && node.getChildCount() == 0) {
             leaves.add(node);
             return;
         }
-
-        for (int i = 0; i < node.getChildCount(); i++) {
-            getLeaves(leaves, node.getChild(i));
+        if (node!= null){
+            for (int i = 0; i < node.getChildCount(); i++) {
+                getLeaves(leaves, node.getChild(i));
+            }
         }
+
     }
 
     /**

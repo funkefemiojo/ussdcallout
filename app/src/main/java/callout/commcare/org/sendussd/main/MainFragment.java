@@ -17,6 +17,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -75,6 +76,17 @@ public class MainFragment extends Fragment {
         Objects.requireNonNull(getActivity());
         binding.setViewModel(mViewModel);
         binding.setLifecycleOwner(getActivity());
+        Button crashButton = new Button(getActivity());
+        crashButton.setText("Test Crash");
+        crashButton.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View view) {
+                throw new RuntimeException("Test Crash"); // Force a crash
+            }
+        });
+
+        (getActivity()).addContentView(crashButton, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         PackageManager packageManager = getActivity().getPackageManager();
         String packageName = getActivity().getPackageName();
         String myVersionName = ""; // initialize String
@@ -120,7 +132,7 @@ public class MainFragment extends Fragment {
 
                 @Override
                 public void over(String message) {
-                    ((AppCompatActivity) getActivity()).getSupportActionBar().setTitle(title);
+                    
                     Timber.i(message);
                     binding.result.append("\n-\n" + message);
                     message = message;

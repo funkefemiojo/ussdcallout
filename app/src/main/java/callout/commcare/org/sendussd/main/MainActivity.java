@@ -11,10 +11,13 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -84,8 +87,10 @@ public class MainActivity extends AppCompatActivity
         getActivityComponent().inject(this);
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null)
+
+            setContentView(R.layout.activity_main_menu);
             splashy();
-        setContentView(R.layout.activity_main_menu);
+
 
         appUpdateManager.registerListener(this);
 
@@ -95,6 +100,21 @@ public class MainActivity extends AppCompatActivity
 
         initPage();
 
+        checkOverlayPermission();
+
+
+
+    }
+
+    public void checkOverlayPermission(){
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (!Settings.canDrawOverlays(this)) {
+                // send user to the device settings
+                Intent myIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                startActivity(myIntent);
+            }
+        }
     }
 
     private void checkUpdate() {
