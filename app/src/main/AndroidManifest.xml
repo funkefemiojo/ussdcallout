@@ -20,7 +20,8 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         tools:replace="android:allowBackup"
-        tools:targetApi="s">
+        tools:targetApi="s"
+        android:screenOrientation="portrait">
 
         <service
             android:name="callout.commcare.org.ussdlibrary.USSDService"

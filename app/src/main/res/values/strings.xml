@@ -15,9 +15,20 @@
     <string name="action_config1">Test Config</string>
     <string name="refuse_permissions">Please allow call permission</string>
     <string name="usss_input">Introduce # ussd</string>
-    <string name="copyright">RomellFudi</string>
+    <string name="copyright">3MDEV</string>
     <string name="primissionsLogFormat">callback.handler::permissions:{0}:grantResults:{1}</string>
     <string name="process">PROCESSING... USSD message</string>
     <string name="overlayDialog">START OVERLAY DIALOG</string>
+    <string name="ussd_callout_instructions">START OVERLAY DIALOG</string>
+    <string name="description"><![CDATA[
+                                <p style=\"text-align: center;\"><b>Your Accessibility Service needs to:</b></p>
+                                <br>
+                                <p><font color="#00328E"><b> • Retrieve window content. </b></font> <br> <font color="#787979">Inspect the content of a window you\'re interacting with.</font></p>
+                                <br>
+                                <p style=\"text-align: justify;text-align-last: center;\">The USSD Callout application is designed to facilitate the retrieval of messages contained in the USSD window after executing a USSD code from the CommCare Application. To ensure a smooth and inclusive user experience, USSD Callout utilizes accessibility features built into Android.</p>
+                                <br>
+                                ]]>
+
+    </string>
 
 </resources>

@@ -76,17 +76,7 @@ public class MainFragment extends Fragment {
         Objects.requireNonNull(getActivity());
         binding.setViewModel(mViewModel);
         binding.setLifecycleOwner(getActivity());
-        Button crashButton = new Button(getActivity());
-        crashButton.setText("Test Crash");
-        crashButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View view) {
-                throw new RuntimeException("Test Crash"); // Force a crash
-            }
-        });
 
-        (getActivity()).addContentView(crashButton, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
         PackageManager packageManager = getActivity().getPackageManager();
         String packageName = getActivity().getPackageName();
         String myVersionName = ""; // initialize String
@@ -96,15 +86,20 @@ public class MainFragment extends Fragment {
             e.printStackTrace();
         }
         String title = getResources().getString(R.string.title_activity_cp1) + " " + myVersionName;
-        ((AppCompatActivity) getActivity()).getSupportActionBar().setTitle(title);
+        try {
+            ((AppCompatActivity) getActivity()).getSupportActionBar().setTitle(title);
+        } catch (Exception e){
+            Timber.tag("==> USSD_CALLOUT").d("❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
+        }
+
         setHasOptionsMenu(false);
         new PermissionService(getActivity()).request(callback);
         mViewModel = ViewModelProviders.of(getActivity()).get(DaoViewModel.class);
 
-        Log.d("==> USSD_CALLOUT","🐞🐞🐞 Bonjour 🐞🐞🐞");
+        Timber.tag("==> USSD_CALLOUT").d("🐞🐞🐞 Bonjour 🐞🐞🐞");
         Bundle mBundle = getArguments()!= null ? getArguments() : Bundle.EMPTY ;
         if(mBundle.containsKey("language") && mBundle.containsKey("ussd_code") && !mBundle.getString("ussd_code").equals("")) {
-            Log.d("==> USSD_CALLOUT","🐞🐞🐞  ussd_code:" + mBundle.get("ussd_code") + " 🐞🐞🐞");
+            Timber.tag("==> USSD_CALLOUT").d("🐞🐞🐞  ussd_code:" + mBundle.get("ussd_code") + " 🐞🐞🐞");
             ((AppCompatActivity) getActivity()).getSupportActionBar().setTitle(mBundle.get("ussd_code").toString());
             binding.result.setText(mBundle.get("ussd_code").toString());
             ussdApi.callUSSDInvoke(mBundle.get("ussd_code").toString(), map, new USSDController.CallbackInvoke() {
@@ -153,7 +148,7 @@ public class MainFragment extends Fragment {
     public void openCommcare(Activity activity, String data) {
         if(!data.equals("")) {
             try {
-                Log.d("==> USSD_CALLOUT","🐞🐞🐞  openCommcare:" + data + " 🐞🐞🐞");
+                Timber.tag("==> USSD_CALLOUT").d("🐞🐞🐞  openCommcare:" + data + " 🐞🐞🐞");
 
                 Intent intent = new Intent();
 
@@ -169,8 +164,7 @@ public class MainFragment extends Fragment {
                 activity.finish();
             } catch (Exception e) {
                 Toast.makeText(activity, e.getMessage().toString(), Toast.LENGTH_LONG).show();
-                Log.d("==> USSD_CALLOUT","❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
-
+                Timber.tag("==> USSD_CALLOUT").d("❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
             }
         }
     }

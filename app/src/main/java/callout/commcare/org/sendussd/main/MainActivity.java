@@ -7,19 +7,25 @@
 package callout.commcare.org.sendussd.main;
 
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.IntentSender;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Html;
+import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.ImageView;
+import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
@@ -28,25 +34,14 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.navigation.NavigationView;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.play.core.appupdate.AppUpdateInfo;
-import com.google.android.play.core.appupdate.AppUpdateManager;
-import com.google.android.play.core.install.InstallState;
-import com.google.android.play.core.install.InstallStateUpdatedListener;
-import com.google.android.play.core.install.model.AppUpdateType;
-import com.google.android.play.core.install.model.InstallStatus;
-import com.google.android.play.core.install.model.UpdateAvailability;
-import com.google.android.play.core.tasks.OnSuccessListener;
-import com.google.android.play.core.tasks.Task;
 import com.rbddevs.splashy.Splashy;
 import callout.commcare.org.sendussd.R;
 import callout.commcare.org.sendussd.di.component.ActivityComponent;
 import callout.commcare.org.sendussd.di.component.DaggerActivityComponent;
 import callout.commcare.org.sendussd.di.module.ActivityModule;
-import callout.commcare.org.ussdlibrary.BuildConfig;
 import timber.log.Timber;
 import callout.commcare.org.ussdlibrary.USSDController;
-import javax.inject.Inject;
+
 
 /**
  * Main Activity
@@ -56,20 +51,14 @@ import javax.inject.Inject;
  * @since 1.0
  */
 public class MainActivity extends AppCompatActivity
-        implements NavigationView.OnNavigationItemSelectedListener,
-        InstallStateUpdatedListener {
-
-    @Inject
-    AppUpdateManager appUpdateManager;
+        implements NavigationView.OnNavigationItemSelectedListener {
 
     private ActivityComponent activityComponent;
-
-    private Task<AppUpdateInfo> appUpdateInfoTask;
-    private static final int REQUEST_CODE_FLEXIBLE_UPDATE = 1234;
 
     private static final int REQUEST_OVERLAY_PERMISSION = 1;
 
     private int toolbarMenuId;
+    private boolean enable = false;
 
     String myVersionName = "not available"; // initialize String
 
@@ -86,23 +75,28 @@ public class MainActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         getActivityComponent().inject(this);
         super.onCreate(savedInstanceState);
-        if (savedInstanceState == null)
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        //if (savedInstanceState == null) {
+        setContentView(R.layout.activity_main_menu);
+        //}
 
-            setContentView(R.layout.activity_main_menu);
-            splashy();
+        splashy();
 
-
-        appUpdateManager.registerListener(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
+        /*setSupportActionBar(toolbar);
+        getSupportActionBar().setTitle(getString(R.string.title_activity_cp1));*/
+        try {
+            toolbar.setTitle(getString(R.string.title_activity_cp1));
+        } catch (Exception e){
+            Timber.tag("==> USSD_CALLOUT").d("❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
+        }
+
         setSupportActionBar(toolbar);
-        getSupportActionBar().setTitle(getString(R.string.title_activity_cp1));
 
         initPage();
 
         checkOverlayPermission();
-
-
 
     }
 
@@ -114,33 +108,6 @@ public class MainActivity extends AppCompatActivity
                 Intent myIntent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
                 startActivity(myIntent);
             }
-        }
-    }
-
-    private void checkUpdate() {
-        appUpdateInfoTask = appUpdateManager.getAppUpdateInfo();
-        appUpdateInfoTask.addOnSuccessListener(new OnSuccessListener<AppUpdateInfo>() {
-            @Override
-            public void onSuccess(AppUpdateInfo appUpdateInfo) {
-                showMessage("updateAvailability: " + appUpdateInfo.updateAvailability() +
-                        " isUpdateTypeAllowed: " + appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE));
-                if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
-                        && appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
-                    requestUpdate(appUpdateInfo);
-                }
-            }
-        });
-    }
-
-    private void requestUpdate(AppUpdateInfo appUpdateInfo) {
-        try {
-            appUpdateManager.startUpdateFlowForResult(
-                    appUpdateInfo,
-                    AppUpdateType.IMMEDIATE,
-                    MainActivity.this,
-                    REQUEST_CODE_FLEXIBLE_UPDATE);
-        } catch (IntentSender.SendIntentException e) {
-            showMessage("Request update error");
         }
     }
 
@@ -192,7 +159,8 @@ public class MainActivity extends AppCompatActivity
         }
 
         if(!isAccessibilityEnabled()){
-            openSettingsAccessibility();
+            //openSettingsAccessibility();
+            alert();
         }
         if(!Settings.canDrawOverlays(MainActivity.this)){
             // ask for setting
@@ -212,14 +180,14 @@ public class MainActivity extends AppCompatActivity
             String language = mBundle.getString("language");
             String ussd_code = mBundle.getString("ussd_code");
 
-            Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + ussd_code);
-            Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare => " + language);
+            //Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + ussd_code);
+            //Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare => " + language);
 
             dao.setPhoneNumber(ussd_code);
             dao.setLanguage(language);
 
-            Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + dao.getPhoneNumber());
-            Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare: " + dao.getLanguage());
+            //Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + dao.getPhoneNumber());
+            //Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare: " + dao.getLanguage());
         }
         return mBundle;
     }
@@ -308,44 +276,65 @@ public class MainActivity extends AppCompatActivity
     }
 
     @Override
-    public void onStateUpdate(InstallState installState) {
-        if (installState.installStatus() == InstallStatus.DOWNLOADED) {
-            showMessage("Has been Downloaded!!!");
-            notifyUser();
-        }
-    }
-
-    @Override
     protected void onDestroy() {
         super.onDestroy();
-        appUpdateManager.unregisterListener(MainActivity.this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        appUpdateManager.getAppUpdateInfo().addOnSuccessListener(new OnSuccessListener<AppUpdateInfo>() {
+    }
+
+    private void alert(){
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+
+        builder.setTitle("Use Your Accessibility Service?");
+        builder.setCancelable(false);
+
+        View view = getLayoutInflater().inflate(R.layout.custom_accessibility_dialog, null);
+        final CheckBox cb = view.findViewById(R.id.checkbox);
+
+        final TextView tv = view.findViewById(R.id.textView);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            tv.setText(Html.fromHtml(getString(R.string.description), Html.FROM_HTML_MODE_COMPACT));
+        } else {
+            tv.setText(Html.fromHtml(getString(R.string.description)));
+        }
+        builder.setView(view);
+
+        builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
             @Override
-            public void onSuccess(AppUpdateInfo result) {
-                if (result.installStatus() == InstallStatus.DOWNLOADED) {
-                    notifyUser();
-                }
+            public void onClick(DialogInterface dialogInterface, int i) {
+                startActivityForResult(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1);
             }
         });
-    }
 
-    private void showMessage(String message) {
-        Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_SHORT).show();
-    }
+        builder.setNegativeButton("CANCEL", new DialogInterface.OnClickListener(){
+            @Override
+            public void onClick(DialogInterface dialogInterface, int i) {
+                finish();
+            }
+        });
 
-    private void notifyUser() {
-        Snackbar.make(findViewById(android.R.id.content), "Restart to update", Snackbar.LENGTH_INDEFINITE)
-                .setAction("Restart to update", new View.OnClickListener() {
-                    @Override
-                    public void onClick(View view) {
-                        appUpdateManager.completeUpdate();
-                        appUpdateManager.unregisterListener(MainActivity.this);
-                    }
-                }).show();
+        AlertDialog alertDialog = builder.create();
+        alertDialog.show();
+        Button button = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (button != null) {
+            button.setEnabled(false);
+        }
+
+        cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+          @Override
+          public void onCheckedChanged(CompoundButton buttonView,boolean isChecked) {
+              //Log.d("==> checkedItems","🐞🐞🐞 "+cb.isChecked()+" 🐞🐞🐞");
+              if(cb.isChecked()){
+                  button.setEnabled(true);
+              }
+              else {
+                  button.setEnabled(false);
+              }
+          }
+        });
+
     }
 }

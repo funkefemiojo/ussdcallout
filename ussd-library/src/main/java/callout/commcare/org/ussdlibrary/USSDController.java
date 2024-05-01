@@ -274,19 +274,35 @@ public class USSDController implements USSDInterface, USSDApi {
 
     public static void openSettingsAccessibility(final Activity activity) {
         AlertDialog.Builder alertDialogBuilder = new AlertDialog.Builder(activity);
-        alertDialogBuilder.setTitle("USSD Accessibility permission");
+        alertDialogBuilder.setTitle("USSD Callout Accessibility permission");
+        alertDialogBuilder.setCancelable(false);
         ApplicationInfo applicationInfo = activity.getApplicationInfo();
         int stringId = applicationInfo.labelRes;
         String name = applicationInfo.labelRes == 0 ?
                 applicationInfo.nonLocalizedLabel.toString() : activity.getString(stringId);
         alertDialogBuilder
-                .setMessage("You must enable accessibility permissions for the app '" + name + "'");
-        alertDialogBuilder.setCancelable(true);
-        alertDialogBuilder.setNeutralButton("ok", new DialogInterface.OnClickListener() {
+                .setMessage("You must enable accessibility permissions for the app '" + name + "'" +
+                        "\n\n" +
+                        "The USSD Callout application is designed to facilitate the retrieval of messages contained in the USSD window after executing a USSD code from the CommCare Application. To ensure a smooth and inclusive user experience, USSD Callout utilizes accessibility features built into Android.\n" +
+                        "\n\n" +
+                        "Activating Accessibility Features:\n" +
+                        "Before starting to use USSD Callout, make sure to activate accessibility features on your Android device by clicking on the OK button"
+                );
+        alertDialogBuilder.setCancelable(false);
+        alertDialogBuilder.setNeutralButton("Allow", new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface dialog, int id) {
                 activity.startActivityForResult(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1);
             }
         });
+        alertDialogBuilder.setNegativeButton("Deny",new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog,int id) {
+                // if this button is clicked, just close
+                // the dialog box and do nothing
+                dialog.cancel();
+                activity.finish();
+            }
+        });
+
         AlertDialog alertDialog = alertDialogBuilder.create();
         if (alertDialog != null) {
             alertDialog.show();
