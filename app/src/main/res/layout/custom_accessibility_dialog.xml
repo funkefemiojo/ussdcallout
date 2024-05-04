@@ -19,6 +19,7 @@
         android:id="@+id/checkbox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dp"
         android:layout_marginTop="5sp"
         android:text="In checking this box, you agree to the use of your accessibility services." />
 

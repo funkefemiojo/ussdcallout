@@ -13,8 +13,8 @@ android {
         applicationId "callout.commcare.org.sendussd"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 60005
-        versionName "6.0.5"
+        versionCode 60400
+        versionName "6.4.0"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
     }
 
@@ -22,6 +22,11 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            applicationVariants.all { variant ->
+                variant.outputs.all {
+                    outputFileName = "ussd_callout_v${variant.versionCode}.apk"
+                }
+            }
         }
     }
     buildFeatures {
@@ -52,5 +57,5 @@ dependencies {
     implementation 'android.arch.lifecycle:extensions:1.0.0'
     implementation 'com.airbnb.android:lottie:3.4.0'
     implementation 'com.android.support.constraint:constraint-layout:1.1.2'
-    //implementation 'com.google.android.material:material:1.11.0'
+
 }

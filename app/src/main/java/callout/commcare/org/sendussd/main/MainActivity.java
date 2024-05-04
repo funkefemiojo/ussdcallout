@@ -9,14 +9,14 @@ package callout.commcare.org.sendussd.main;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Html;
-import android.util.Log;
+import android.view.KeyEvent;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
@@ -28,19 +28,33 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.navigation.NavigationView;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
 import com.rbddevs.splashy.Splashy;
+
 import callout.commcare.org.sendussd.R;
 import callout.commcare.org.sendussd.di.component.ActivityComponent;
 import callout.commcare.org.sendussd.di.component.DaggerActivityComponent;
 import callout.commcare.org.sendussd.di.module.ActivityModule;
+
 import timber.log.Timber;
 import callout.commcare.org.ussdlibrary.USSDController;
+
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.install.InstallState;
+
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.InstallStatus;
+import com.google.android.play.core.install.model.UpdateAvailability;
+import com.google.android.play.core.tasks.OnSuccessListener;
+import com.google.android.play.core.tasks.Task;
+
+import javax.inject.Inject;
 
 
 /**
@@ -51,16 +65,22 @@ import callout.commcare.org.ussdlibrary.USSDController;
  * @since 1.0
  */
 public class MainActivity extends AppCompatActivity
-        implements NavigationView.OnNavigationItemSelectedListener {
+        implements NavigationView.OnNavigationItemSelectedListener,
+        InstallStateUpdatedListener {
 
     private ActivityComponent activityComponent;
 
     private static final int REQUEST_OVERLAY_PERMISSION = 1;
 
     private int toolbarMenuId;
-    private boolean enable = false;
 
     String myVersionName = "not available"; // initialize String
+
+    @Inject
+    AppUpdateManager appUpdateManager;
+
+    private Task<AppUpdateInfo> appUpdateInfoTask;
+    private static final int REQUEST_CODE_FLEXIBLE_UPDATE = 1234;
 
     public ActivityComponent getActivityComponent() {
         if (activityComponent==null){
@@ -76,16 +96,13 @@ public class MainActivity extends AppCompatActivity
         getActivityComponent().inject(this);
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-        //if (savedInstanceState == null) {
+
         setContentView(R.layout.activity_main_menu);
-        //}
 
         splashy();
 
-
         Toolbar toolbar = findViewById(R.id.toolbar);
-        /*setSupportActionBar(toolbar);
-        getSupportActionBar().setTitle(getString(R.string.title_activity_cp1));*/
+
         try {
             toolbar.setTitle(getString(R.string.title_activity_cp1));
         } catch (Exception e){
@@ -96,7 +113,9 @@ public class MainActivity extends AppCompatActivity
 
         initPage();
 
-        checkOverlayPermission();
+
+
+        appUpdateManager.registerListener(this);
 
     }
 
@@ -110,6 +129,8 @@ public class MainActivity extends AppCompatActivity
             }
         }
     }
+
+
 
     private void splashy() {
         Context context = getApplicationContext(); // or activity.getApplicationContext()
@@ -131,7 +152,8 @@ public class MainActivity extends AppCompatActivity
                 .setTitle(R.string.app_name)
                 .setTitleColor(R.color.black)
                 .setSubTitle("Version " + myVersionName)
-                .setProgressColor(R.color.black)
+                .setSubTitleColor(R.color.blue_header_background)
+                //.setProgressColor(R.color.black)
                 .setBackgroundResource(R.color.splash)
                 .setFullScreen(true)
                 .setTime(2000)
@@ -139,7 +161,7 @@ public class MainActivity extends AppCompatActivity
         Splashy.Companion.onComplete(new Splashy.OnComplete() {
             @Override
             public void onComplete() {
-                /*checkUpdate();*/
+                checkUpdate();
             }
         });
 
@@ -162,14 +184,19 @@ public class MainActivity extends AppCompatActivity
             //openSettingsAccessibility();
             alert();
         }
+        /*
         if(!Settings.canDrawOverlays(MainActivity.this)){
             // ask for setting
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, REQUEST_OVERLAY_PERMISSION);
+        }*/
+
+        if(Settings.canDrawOverlays(MainActivity.this)){
+            openFragmentWithData(mBundle);
         }
 
-        openFragmentWithData(mBundle);
+        //openFragmentWithData(mBundle);
     }
 
     private Bundle getDataFromCommcare(){
@@ -180,14 +207,8 @@ public class MainActivity extends AppCompatActivity
             String language = mBundle.getString("language");
             String ussd_code = mBundle.getString("ussd_code");
 
-            //Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + ussd_code);
-            //Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare => " + language);
-
             dao.setPhoneNumber(ussd_code);
             dao.setLanguage(language);
-
-            //Timber.i("USSD_CALLOUT=> " + "ussd_code getDataFromCommcare: " + dao.getPhoneNumber());
-            //Timber.i("USSD_CALLOUT=> " + "language getDataFromCommcare: " + dao.getLanguage());
         }
         return mBundle;
     }
@@ -202,7 +223,8 @@ public class MainActivity extends AppCompatActivity
                     .setBreadCrumbTitle(getResources().getString(R.string.title_activity_cp1) + " " + myVersionName)
                     .setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN)
                     .addToBackStack(null)
-                    .commit();
+                    .commitAllowingStateLoss();
+
         } else{
             showPolicie();
         }
@@ -210,9 +232,9 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
         Timber.i("USSD_CALLOUT=> " + "onActivityResult: " + requestCode);
         if (requestCode == 1) {
+            checkOverlayPermission();
             Dao dao = new Dao();
             Bundle mBundle = new Bundle();
             mBundle.putString("ussd_code", dao.getPhoneNumber());
@@ -220,6 +242,8 @@ public class MainActivity extends AppCompatActivity
             mBundle.putString("myVersionName", myVersionName);
             openFragmentWithData(mBundle);
         }
+
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     private boolean isAccessibilityEnabled(){
@@ -232,26 +256,21 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void showPolicie() {
-        if(!Settings.canDrawOverlays(MainActivity.this)){
+        /*if(!Settings.canDrawOverlays(MainActivity.this)){
             // ask for setting
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, REQUEST_OVERLAY_PERMISSION);
         }
         if(!isAccessibilityEnabled()){
-            openSettingsAccessibility();
-        }
+            //openSettingsAccessibility();
+        }*/
     }
 
 
     @Override
     public void onBackPressed() {
-        DrawerLayout drawer = (DrawerLayout) findViewById(R.id.drawer_layout);
-        if (drawer.isDrawerOpen(GravityCompat.START)) {
-            drawer.closeDrawer(GravityCompat.START);
-        } else {
-            finish();
-        }
+        finish();
     }
 
     @SuppressWarnings("StatementWithEmptyBody")
@@ -270,20 +289,10 @@ public class MainActivity extends AppCompatActivity
         ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_OPEN);
         ft.addToBackStack(null);
         ft.commit();
-        DrawerLayout drawer = (DrawerLayout) findViewById(R.id.drawer_layout);
-        drawer.closeDrawer(GravityCompat.START);
+
         return true;
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-    }
 
     private void alert(){
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -305,6 +314,7 @@ public class MainActivity extends AppCompatActivity
         builder.setPositiveButton("OK", new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialogInterface, int i) {
+                Constant.savePolicie(MainActivity.this, "1");
                 startActivityForResult(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1);
             }
         });
@@ -313,6 +323,15 @@ public class MainActivity extends AppCompatActivity
             @Override
             public void onClick(DialogInterface dialogInterface, int i) {
                 finish();
+            }
+        });
+
+        builder.setOnKeyListener(new DialogInterface.OnKeyListener() {
+            @Override
+            public boolean onKey(DialogInterface dialog, int keyCode, KeyEvent event) {
+                if(keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP)
+                    finish();
+                return false;
             }
         });
 
@@ -336,5 +355,74 @@ public class MainActivity extends AppCompatActivity
           }
         });
 
+    }
+
+    @Override
+    public void onStateUpdate(InstallState installState) {
+        if (installState.installStatus() == InstallStatus.DOWNLOADED) {
+            showMessage("Has been Downloaded!!!");
+            notifyUser();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        appUpdateManager.unregisterListener(MainActivity.this);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        appUpdateManager.getAppUpdateInfo().addOnSuccessListener(new OnSuccessListener<AppUpdateInfo>() {
+            @Override
+            public void onSuccess(AppUpdateInfo result) {
+                if (result.installStatus() == InstallStatus.DOWNLOADED) {
+                    notifyUser();
+                }
+            }
+        });
+    }
+
+    private void showMessage(String message) {
+        Snackbar.make(findViewById(android.R.id.content), message, Snackbar.LENGTH_SHORT).show();
+    }
+
+    private void notifyUser() {
+        Snackbar.make(findViewById(android.R.id.content), "Restart to update", Snackbar.LENGTH_INDEFINITE)
+                .setAction("Restart to update", new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        appUpdateManager.completeUpdate();
+                        appUpdateManager.unregisterListener(MainActivity.this);
+                    }
+                }).show();
+    }
+
+    private void checkUpdate() {
+        appUpdateInfoTask = appUpdateManager.getAppUpdateInfo();
+        appUpdateInfoTask.addOnSuccessListener(new OnSuccessListener<AppUpdateInfo>() {
+            @Override
+            public void onSuccess(AppUpdateInfo appUpdateInfo) {
+                showMessage("updateAvailability: " + appUpdateInfo.updateAvailability() +
+                        " isUpdateTypeAllowed: " + appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE));
+                if (appUpdateInfo.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
+                        && appUpdateInfo.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) {
+                    requestUpdate(appUpdateInfo);
+                }
+            }
+        });
+    }
+
+    private void requestUpdate(AppUpdateInfo appUpdateInfo) {
+        try {
+            appUpdateManager.startUpdateFlowForResult(
+                    appUpdateInfo,
+                    AppUpdateType.FLEXIBLE,
+                    MainActivity.this,
+                    REQUEST_CODE_FLEXIBLE_UPDATE);
+        } catch (IntentSender.SendIntentException e) {
+            showMessage("Request update error");
+        }
     }
 }

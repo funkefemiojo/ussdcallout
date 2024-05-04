@@ -9,7 +9,7 @@
 
     <string name="app_name">USSD Callout</string>
     <string name="title_activity_menu">USSD Callout</string>
-    <string name="title_activity_cp1">USSD Callout</string>
+    <string name="title_activity_cp1">USSD CALLOUT</string>
     <string name="history_fr">Historique</string>
     <string name="history_en">History</string>
     <string name="action_config1">Test Config</string>
@@ -23,10 +23,13 @@
     <string name="description"><![CDATA[
                                 <p style=\"text-align: center;\"><b>Your Accessibility Service needs to:</b></p>
                                 <br>
-                                <p><font color="#00328E"><b> • Retrieve window content. </b></font> <br> <font color="#787979">Inspect the content of a window you\'re interacting with.</font></p>
+                                <p><font color="#00328E"><b> • Retrieve window content. </b></font> <br> <font color="#000000">Inspect the content of a window you\'re interacting with.</font></p>
                                 <br>
                                 <p style=\"text-align: justify;text-align-last: center;\">The USSD Callout application is designed to facilitate the retrieval of messages contained in the USSD window after executing a USSD code from the CommCare Application. To ensure a smooth and inclusive user experience, USSD Callout utilizes accessibility features built into Android.</p>
                                 <br>
+                                <p style=\"text-align: justify;text-align-last: center;\">The AccessibilityService API is used securely and transparently to ensure that USSD information is processed reliably and efficiently. No personal data is stored, shared, or used for purposes other than those necessary for communication between our USSD Callout and CommCare App.</p>
+                                <br>
+
                                 ]]>
 
     </string>
