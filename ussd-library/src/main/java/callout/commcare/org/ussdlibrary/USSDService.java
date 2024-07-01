@@ -38,51 +38,55 @@ public class USSDService extends AccessibilityService {
      */
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        this.event = event;
+        try{
+            this.event = event;
 
-        Log.d(TAG, "onAccessibilityEvent");
+            Log.d(TAG, "onAccessibilityEvent");
 
-        Log.d(TAG, String.format(
-                "onAccessibilityEvent: [type] %s [class] %s [package] %s [time] %s [text] %s",
-                event.getEventType(), event.getClassName(), event.getPackageName(),
-                event.getEventTime(), event.getText()));
-        USSDController.instance.callbackInvoke.over(event.getText().toString());
-        if (USSDController.instance == null || !USSDController.instance.isRunning) {
-            return;
-        }
+            /*Log.d(TAG, String.format(
+                    "onAccessibilityEvent: [type] %s [class] %s [package] %s [time] %s [text] %s",
+                    event.getEventType(), event.getClassName(), event.getPackageName(),
+                    event.getEventTime(), event.getText()));*/
 
-        String response = event.getText().toString();
-        if (LoginView(event) && notInputText(event)) {
-            // first view or logView, do nothing, pass / FIRST MESSAGE
-            clickOnButton(event, 0);
-            USSDController.instance.isRunning = false;
-            USSDController.instance.callbackInvoke.over(response);
-        } else if (problemView(event) || LoginView(event)) {
-            // deal down
-            clickOnButton(event, 1);
-            USSDController.instance.callbackInvoke.over(response);
-        } else if (isUSSDWidget(event)) {
-            // ready for work
-//            if (response.contains("\n")) {
-//                response = response.substring(response.indexOf('\n') + 1);
-//            }
-            if (notInputText(event)) {
-                // not more input panels / LAST MESSAGE
-                // sent 'OK' button
+            USSDController.instance.callbackInvoke.over(event.getText().toString());
+            if (USSDController.instance == null || !USSDController.instance.isRunning) {
+                return;
+            }
+
+            String response = event.getText().toString();
+            if (LoginView(event) && notInputText(event)) {
+                // first view or logView, do nothing, pass / FIRST MESSAGE
                 clickOnButton(event, 0);
                 USSDController.instance.isRunning = false;
                 USSDController.instance.callbackInvoke.over(response);
-            } else {
-                // sent option 1
-                //                    USSDController.instance.callbackInvoke = null;
-                //                    USSDController.instance.callbackMessage = null;
-                if (USSDController.instance.send)
-                    USSDController.instance.callbackMessage.responseMessage(response);
-                else
-                    USSDController.instance.callbackInvoke.responseInvoke(response);
+            } else if (problemView(event) || LoginView(event)) {
+                // deal down
+                clickOnButton(event, 1);
+                USSDController.instance.callbackInvoke.over(response);
+            } else if (isUSSDWidget(event)) {
+                // ready for work
+//            if (response.contains("\n")) {
+//                response = response.substring(response.indexOf('\n') + 1);
+//            }
+                if (notInputText(event)) {
+                    // not more input panels / LAST MESSAGE
+                    // sent 'OK' button
+                    clickOnButton(event, 0);
+                    USSDController.instance.isRunning = false;
+                    USSDController.instance.callbackInvoke.over(response);
+                } else {
+                    // sent option 1
+                    //                    USSDController.instance.callbackInvoke = null;
+                    //                    USSDController.instance.callbackMessage = null;
+                    if (USSDController.instance.send)
+                        USSDController.instance.callbackMessage.responseMessage(response);
+                    else
+                        USSDController.instance.callbackInvoke.responseInvoke(response);
+                }
             }
+        }catch (Exception exception){
+            Log.d(TAG, "Exception: " + exception.getMessage().toString());
         }
-
     }
 
     /**

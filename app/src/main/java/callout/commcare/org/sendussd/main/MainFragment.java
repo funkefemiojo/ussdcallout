@@ -163,8 +163,8 @@ public class MainFragment extends Fragment {
                 activity.setResult(RESULT_OK, intent);
                 activity.finish();
             } catch (Exception e) {
-                Toast.makeText(activity, e.getMessage().toString(), Toast.LENGTH_LONG).show();
-                Timber.tag("==> USSD_CALLOUT").d("❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
+                //Toast.makeText(activity, e.getMessage().toString(), Toast.LENGTH_LONG).show();
+                //Timber.tag("==> USSD_CALLOUT").d("❌❌❌  Exception:" + e.getMessage().toString() + " ❌❌❌");
             }
         }
     }

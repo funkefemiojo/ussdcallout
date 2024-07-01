@@ -13,8 +13,8 @@ android {
         applicationId "callout.commcare.org.sendussd"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 60400
-        versionName "6.4.0"
+        versionCode 60600
+        versionName "6.6.0[Beta]"
         testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
     }
 
