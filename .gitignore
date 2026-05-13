@@ -48,3 +48,9 @@ Thumbs.db
 *.mov
 *.wmv
 
+# Android / Gradle build artifacts and machine-local files
+.gradle/
+local.properties
+build/
+*.iml
+
