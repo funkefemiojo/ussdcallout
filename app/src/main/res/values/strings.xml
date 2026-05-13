@@ -34,4 +34,6 @@
 
     </string>
 
+    <string name="face_capture_title">Take Worker Photo</string>
+    <string name="face_saved_success">Photo saved to worker case</string>
 </resources>

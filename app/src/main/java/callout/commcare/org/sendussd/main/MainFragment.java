@@ -27,7 +27,8 @@ import androidx.databinding.DataBindingUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProviders;
 
-import com.romellfudi.permission.PermissionService;
+import androidx.core.app.ActivityCompat;
+import android.content.pm.PackageManager;
 import callout.commcare.org.sendussd.App;
 import callout.commcare.org.sendussd.R;
 import callout.commcare.org.sendussd.databinding.ContentOp1Binding;
@@ -93,7 +94,12 @@ public class MainFragment extends Fragment {
         }
 
         setHasOptionsMenu(false);
-        new PermissionService(getActivity()).request(callback);
+        // Request CALL_PHONE permission using standard Android API
+        if (androidx.core.content.ContextCompat.checkSelfPermission(getActivity(),
+                android.Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(getActivity(),
+                    new String[]{android.Manifest.permission.CALL_PHONE}, 1);
+        }
         mViewModel = ViewModelProviders.of(getActivity()).get(DaoViewModel.class);
 
         Timber.tag("==> USSD_CALLOUT").d("🐞🐞🐞 Bonjour 🐞🐞🐞");
@@ -170,22 +176,14 @@ public class MainFragment extends Fragment {
     }
 
 
-    private PermissionService.Callback callback = new PermissionService.Callback() {
-        @Override
-        public void onResponse(ArrayList<String> refusePermissions) {
-            if (refusePermissions != null) {
-                Toast.makeText(getContext(),
-                        getString(R.string.refuse_permissions), Toast.LENGTH_SHORT).show();
-                getActivity().finish();
-            }
-        }
-    };
-
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         Timber.i(MessageFormat.format(getString(R.string.primissionsLogFormat), permissions, grantResults));
-        callback.handler(permissions, grantResults);
+        if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(getContext(), getString(R.string.refuse_permissions), Toast.LENGTH_SHORT).show();
+            getActivity().finish();
+        }
     }
 
     @Override

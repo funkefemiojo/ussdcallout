@@ -6,19 +6,28 @@
 
 package callout.commcare.org.sendussd.main;
 
+import static android.content.Context.WINDOW_SERVICE;
+
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Html;
+import android.util.Log;
+import android.util.LruCache;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
@@ -34,7 +43,6 @@ import androidx.fragment.app.FragmentTransaction;
 import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.play.core.install.InstallStateUpdatedListener;
-import com.rbddevs.splashy.Splashy;
 
 import callout.commcare.org.sendussd.R;
 import callout.commcare.org.sendussd.di.component.ActivityComponent;
@@ -68,13 +76,18 @@ public class MainActivity extends AppCompatActivity
         implements NavigationView.OnNavigationItemSelectedListener,
         InstallStateUpdatedListener {
 
+    private static final int REQUEST_CODE_OVERLAY = 5469;
     private ActivityComponent activityComponent;
 
     private static final int REQUEST_OVERLAY_PERMISSION = 1;
+    private static final int REQUEST_CODE_FACE_CAPTURE  = 300;
 
     private int toolbarMenuId;
 
     String myVersionName = "not available"; // initialize String
+    private Bitmap bitmap;
+    private LruCache<String, Bitmap> memoryCache;
+
 
     @Inject
     AppUpdateManager appUpdateManager;
@@ -116,6 +129,10 @@ public class MainActivity extends AppCompatActivity
 
 
         appUpdateManager.registerListener(this);
+        // Initialisation de LruCache
+        initLruCache();
+
+        logMemoryUsage();
 
     }
 
@@ -133,43 +150,28 @@ public class MainActivity extends AppCompatActivity
 
 
     private void splashy() {
-        Context context = getApplicationContext(); // or activity.getApplicationContext()
-        PackageManager packageManager = context.getPackageManager();
-        String packageName = context.getPackageName();
-
-        myVersionName = "not available"; // initialize String
-
         try {
-            myVersionName = packageManager.getPackageInfo(packageName, 0).versionName;
+            myVersionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (PackageManager.NameNotFoundException e) {
             e.printStackTrace();
         }
-
-        new Splashy(MainActivity.this)
-                .setLogo(R.drawable.commcare)
-                .setLogoScaleType(ImageView.ScaleType.FIT_CENTER)
-                .setAnimation(Splashy.Animation.GROW_LOGO_FROM_CENTER, 500)
-                .setTitle(R.string.app_name)
-                .setTitleColor(R.color.black)
-                .setSubTitle("Version " + myVersionName)
-                .setSubTitleColor(R.color.blue_header_background)
-                //.setProgressColor(R.color.black)
-                .setBackgroundResource(R.color.splash)
-                .setFullScreen(true)
-                .setTime(2000)
-                .show();
-        Splashy.Companion.onComplete(new Splashy.OnComplete() {
-            @Override
-            public void onComplete() {
-                checkUpdate();
-            }
-        });
-
-
+        new android.os.Handler().postDelayed(this::checkUpdate, 1000);
     }
 
     private void initPage(){
         Bundle mBundle = getDataFromCommcare();
+        // Face capture routing — added for CommCare photo callout
+        if (mBundle != null && mBundle.containsKey("capture_face")) {
+            Object val = mBundle.get("capture_face");
+            boolean isFaceCapture = (val instanceof Boolean && (Boolean) val)
+                    || (val instanceof String && "true".equalsIgnoreCase((String) val));
+            if (isFaceCapture) {
+                Intent fi = new Intent(this, FaceCaptureActivity.class);
+                fi.putExtras(mBundle);
+                startActivityForResult(fi, REQUEST_CODE_FACE_CAPTURE);
+                return;
+            }
+        }
         if (mBundle != null && mBundle.containsKey("language")) {
             if(mBundle.getString("language").toString().equals("en")){
                 toolbarMenuId = R.menu.main_menu_en;
@@ -190,6 +192,31 @@ public class MainActivity extends AppCompatActivity
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, REQUEST_OVERLAY_PERMISSION);
+        }*/
+
+        /*if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            if (Settings.canDrawOverlays(this)) {
+                // Créer une superposition
+                WindowManager windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+
+                WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                                : WindowManager.LayoutParams.TYPE_PHONE,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        PixelFormat.TRANSLUCENT
+                );
+
+                View overlayView = LayoutInflater.from(MainActivity.this).inflate(R.layout.activity_main_menu, null);
+                windowManager.addView(overlayView, params);
+            } else {
+                // Rediriger l'utilisateur pour accorder la permission
+                Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                startActivityForResult(intent, REQUEST_CODE_OVERLAY);
+            }
         }*/
 
         if(Settings.canDrawOverlays(MainActivity.this)){
@@ -233,6 +260,12 @@ public class MainActivity extends AppCompatActivity
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         Timber.i("USSD_CALLOUT=> " + "onActivityResult: " + requestCode);
+        if (requestCode == REQUEST_CODE_FACE_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) setResult(RESULT_OK, data);
+            else setResult(RESULT_CANCELED);
+            finish();
+            return;
+        }
         if (requestCode == 1) {
             checkOverlayPermission();
             Dao dao = new Dao();
@@ -365,11 +398,6 @@ public class MainActivity extends AppCompatActivity
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        appUpdateManager.unregisterListener(MainActivity.this);
-    }
 
     @Override
     protected void onResume() {
@@ -424,5 +452,37 @@ public class MainActivity extends AppCompatActivity
         } catch (IntentSender.SendIntentException e) {
             showMessage("Request update error");
         }
+    }
+
+    private void initLruCache() {
+        final int maxMemory = (int) (Runtime.getRuntime().maxMemory() / 1024);
+        final int cacheSize = maxMemory / 8;
+
+        memoryCache = new LruCache<String, Bitmap>(cacheSize) {
+            @Override
+            protected int sizeOf(String key, Bitmap bitmap) {
+                return bitmap.getByteCount() / 1024;
+            }
+        };
+    }
+
+    private void logMemoryUsage() {
+        Runtime runtime = Runtime.getRuntime();
+        long usedMemInMB = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024;
+        long maxHeapSizeInMB = runtime.maxMemory() / 1024 / 1024;
+        Log.d("MemoryUsage", "Used Memory: " + usedMemInMB + "MB / " + maxHeapSizeInMB + "MB");
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        appUpdateManager.unregisterListener(MainActivity.this);
+        // Libérer les ressources inutilisées
+        if (bitmap != null) {
+            bitmap.recycle();
+            bitmap = null;
+        }
+        memoryCache.evictAll();
+        System.gc();
     }
 }

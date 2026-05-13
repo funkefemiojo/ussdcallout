@@ -44,7 +44,7 @@
                 android:layout_height="fill_parent"
                 android:textAppearance="@style/Base.TextAppearance.AppCompat.Medium"
                 android:textSize="16sp"
-                android:text="@={viewModel.result}" />
+                android:text="@{viewModel.result}" />
         </ScrollView>
     </RelativeLayout>
 </layout>

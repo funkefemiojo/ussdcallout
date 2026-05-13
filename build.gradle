@@ -12,13 +12,14 @@ buildscript {
     ext.kotlin = '2.0.0'
     repositories {
         google()
-        jcenter()
+        //jcenter()
         mavenCentral()
-        maven { url 'https://plugins.gradle.org/m2' }
+        //maven { url 'https://plugins.gradle.org/m2' }
+        maven { url "https://repo.grails.org/grails/core/" }
     }
     dependencies {
         classpath "com.android.tools.build:gradle:$agp_version"
-        classpath 'com.google.gms:google-services:4.3.10'
+        classpath 'com.google.gms:google-services:4.3.14'
         classpath 'com.jfrog.bintray.gradle:gradle-bintray-plugin:1.8.1'
         classpath 'com.github.dcendents:android-maven-gradle-plugin:1.5'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
@@ -32,9 +33,10 @@ buildscript {
 allprojects {
     repositories {
         google()
-        jcenter()
+        //jcenter()
         mavenCentral()
-        maven { url 'https://plugins.gradle.org/m2' }
+        //maven { url 'https://plugins.gradle.org/m2' }
+        maven { url "https://repo.grails.org/grails/core/" }
     }
     tasks.withType(Javadoc).all {
         enabled = false
