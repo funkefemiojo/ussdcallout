@@ -261,8 +261,22 @@ public class MainActivity extends AppCompatActivity
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         Timber.i("USSD_CALLOUT=> " + "onActivityResult: " + requestCode);
         if (requestCode == REQUEST_CODE_FACE_CAPTURE) {
-            if (resultCode == RESULT_OK && data != null) setResult(RESULT_OK, data);
-            else setResult(RESULT_CANCELED);
+            if (resultCode == RESULT_OK && data != null) {
+                // Propagate the URI read grant to our caller (CommCare). The flag
+                // set by FaceCaptureActivity grants to MainActivity; we need to
+                // re-grant so CommCare can read the content:// URI when it copies
+                // the file into its own storage.
+                data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Uri photoUri = data.getData();
+                String callerPkg = getCallingPackage();
+                if (photoUri != null && callerPkg != null) {
+                    grantUriPermission(callerPkg, photoUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+                setResult(RESULT_OK, data);
+            } else {
+                setResult(RESULT_CANCELED);
+            }
             finish();
             return;
         }

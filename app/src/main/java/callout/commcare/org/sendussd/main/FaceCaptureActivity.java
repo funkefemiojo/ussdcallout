@@ -356,80 +356,54 @@ public class FaceCaptureActivity extends AppCompatActivity implements FaceAnalyz
     }
 
     /**
-     * Returns the photo to CommCare via odk_intent_bundle.
-     * CommCare handles saving it to the case — no direct API upload needed.
+     * Returns the photo to CommCare via odk_intent_bundle (+ odk_intent_data).
+     *
+     * The photo is exposed as a content:// URI through our FileProvider so that
+     * CommCare can read it under scoped storage. CommCare's IntentCallout will
+     * copy it into its own storage and attach it to the form submission for the
+     * /data/photo Image Capture question (DATATYPE_BINARY).
+     *
+     * Why we set BOTH odk_intent_data AND odk_intent_bundle:
+     * In IntentCallout.processOdkResponse() (commcare-android), the method only
+     * returns true when intent.getStringExtra("odk_intent_data") is non-null —
+     * even on the bundle-success path. Without it, CommCare shows
+     * "Unable to process callout result" and blocks the form. The bundle is
+     * what actually drives the /data/photo binding; odk_intent_data is required
+     * just to make processResponse() return true. Side effect: the callout
+     * question itself (take_worker_photo) also receives this URI string.
+     *
+     * URI read permission: setData(contentUri) + FLAG_GRANT_READ_URI_PERMISSION
+     * grants to MainActivity; MainActivity re-grants to its caller (CommCare).
      */
     private void returnToCommCare(File photoFile) {
         Timber.d("Returning photo to CommCare: %s", photoFile.getAbsolutePath());
 
         try {
-            // Insert into MediaStore so CommCare can access via READ_MEDIA_IMAGES
-            android.content.ContentValues values = new android.content.ContentValues();
-            values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "worker_face.jpg");
-            values.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/WorkerFaces");
-                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1);
-            }
+            Uri contentUri = FileProvider.getUriForFile(
+                    this, getPackageName() + ".provider", photoFile);
+            String uriString = contentUri.toString();
 
-            android.net.Uri uri = getContentResolver().insert(
-                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            Bundle responses = new Bundle();
+            responses.putString("face_photo_uri", uriString);
+            responses.putString("face_photo_filename", photoFile.getName());
+            responses.putString("face_instance_id", UUID.randomUUID().toString());
 
-            if (uri != null) {
-                // Copy photo bytes into MediaStore
-                try (java.io.OutputStream os = getContentResolver().openOutputStream(uri);
-                     java.io.FileInputStream fis = new java.io.FileInputStream(photoFile)) {
-                    byte[] buf = new byte[8192]; int n;
-                    while ((n = fis.read(buf)) != -1) os.write(buf, 0, n);
-                }
+            Intent result = new Intent();
+            result.putExtra("odk_intent_bundle", responses);
+            result.putExtra("odk_intent_data", uriString);
+            result.setData(contentUri);
+            result.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    values.clear();
-                    values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0);
-                    getContentResolver().update(uri, values, null, null);
-                }
-
-                // Get the actual file path from MediaStore
-                String filePath = null;
-                try (android.database.Cursor cursor = getContentResolver().query(
-                        uri,
-                        new String[]{android.provider.MediaStore.Images.Media.DATA},
-                        null, null, null)) {
-                    if (cursor != null && cursor.moveToFirst()) {
-                        filePath = cursor.getString(0);
-                    }
-                }
-
-                Timber.d("MediaStore path: %s", filePath);
-
-                // Delete temp file
-                photoFile.delete();
-
-                Intent result = new Intent();
-                Bundle responses = new Bundle();
-                // Return file path if available, otherwise content URI string
-                String photoValue = filePath != null ? filePath : uri.toString();
-                responses.putString("face_photo_uri", photoValue);
-                result.putExtra("odk_intent_bundle", responses);
-                result.putExtra("odk_intent_data", photoValue);
-                setResult(RESULT_OK, result);
-                Toast.makeText(this, "Photo captured successfully ✓", Toast.LENGTH_SHORT).show();
-                finish();
-                return;
-            }
+            Timber.d("Returning content URI: %s", uriString);
+            setResult(RESULT_OK, result);
+            Toast.makeText(this, "Photo captured successfully ✓", Toast.LENGTH_SHORT).show();
+            finish();
         } catch (Exception e) {
-            Timber.e(e, "MediaStore insert failed");
+            Timber.e(e, "FileProvider URI build failed for %s", photoFile.getAbsolutePath());
+            Toast.makeText(this, "Could not return photo to CommCare", Toast.LENGTH_LONG).show();
+            setResult(RESULT_CANCELED);
+            finish();
         }
-
-        // Fallback: return original file path
-        Intent result = new Intent();
-        Bundle responses = new Bundle();
-        responses.putString("face_photo_uri", photoFile.getAbsolutePath());
-        result.putExtra("odk_intent_bundle", responses);
-        result.putExtra("odk_intent_data", photoFile.getAbsolutePath());
-        setResult(RESULT_OK, result);
-        Toast.makeText(this, "Photo captured successfully ✓", Toast.LENGTH_SHORT).show();
-        finish();
     }
 
     private void retake(String msg) {
